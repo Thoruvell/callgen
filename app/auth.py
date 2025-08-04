@@ -16,8 +16,7 @@ ACCESS_TOKEN_EXPIRE_HOURS = 24
 
 # Простая аутентификация (в продакшене использовать БД)
 USERS = {
-    "admin": hashlib.sha256("admin123".encode()).hexdigest(),
-    "operator": hashlib.sha256("operator123".encode()).hexdigest()
+    "admin": hashlib.sha256("admin123".encode()).hexdigest()
 }
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:

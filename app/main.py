@@ -14,7 +14,6 @@ import csv as csv_module
 import csv
 import io
 import re
-import urllib.parse
 from typing import Optional
 from fastapi.responses import StreamingResponse
 
@@ -80,12 +79,6 @@ async def login(
 
         token = create_access_token({"sub": username}, expires_delta)
         response = RedirectResponse(url="/", status_code=302)
-        response = RedirectResponse(url="/", status_code=302)
-        #return RedirectResponse(
-        #url=f"/campaigns/{campaign_id}/numbers?page=1&message={message}",
-        #url=f"/campaigns/1/numbers?page=1&message={1}",
-        #status_code=302
-    #)
 
         # Устанавливаем cookie с соответствующим временем жизни
         max_age = int(expires_delta.total_seconds()) if remember else None
@@ -524,10 +517,6 @@ async def upload_numbers(
     db.commit()
 
     return RedirectResponse(url=f"/campaigns/{campaign_id}/numbers", status_code=302)
-    #return RedirectResponse(
-    #  url=f"/campaigns/{campaign_id}/numbers?page=1&message={urllib.parse.quote(message)}",
-    #  status_code=302
-    #)
 
 # Статистика
 @app.get("/campaigns/{campaign_id}/stats", response_class=HTMLResponse)
