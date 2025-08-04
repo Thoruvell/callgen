@@ -1,0 +1,31 @@
+[Unit]
+Description=CallGen - Asterisk Call Campaign Management Service
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=callgen
+Group=callgen
+WorkingDirectory=/opt/callgen
+Environment="PATH=/opt/callgen/venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="DB_HOST=localhost"
+Environment="DB_PORT=3306"
+Environment="DB_USER=callgen"
+Environment="DB_PASSWORD=callgen123"
+Environment="DB_NAME=callgen"
+Environment="SECRET_KEY=change-this-in-production"
+ExecStart=/opt/callgen/venv/bin/python /opt/callgen/app/main.py
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+# Упрощенные настройки безопасности
+NoNewPrivileges=true
+PrivateTmp=false
+ProtectSystem=false
+ProtectHome=false
+
+[Install]
+WantedBy=multi-user.target

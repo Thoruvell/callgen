@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Статистика - {{ campaign.name }} - CallGen{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Кампании</a></li>
+                <li class="breadcrumb-item active">{{ campaign.name }}</li>
+            </ol>
+        </nav>
+        <h2><i class="bi bi-graph-up"></i> Статистика кампании</h2>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Всего номеров</h5>
+                <h2 class="text-primary">{{ stats.total }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Новых</h5>
+                <h2 class="text-secondary">{{ stats.new }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Отправлено</h5>
+                <h2 class="text-info">{{ stats.sent }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Обработано</h5>
+                <h2 class="text-success">{{ stats.done }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Ошибок</h5>
+                <h2 class="text-danger">{{ stats.error }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Прогресс выполнения</h5>
+                <div class="progress" style="height: 30px;">
+                    {% if stats.total > 0 %}
+                        {% set percent_done = ((stats.done + stats.error) / stats.total * 100)|int %}
+                        {% set percent_sent = (stats.sent / stats.total * 100)|int %}
+                        {% set percent_error = (stats.error / stats.total * 100)|int %}
+                        
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {{ (stats.done / stats.total * 100)|int }}%">
+                            Обработано {{ (stats.done / stats.total * 100)|int }}%
+                        </div>
+                        <div class="progress-bar bg-info" role="progressbar" 
+                             style="width: {{ percent_sent }}%">
+                            Отправлено {{ percent_sent }}%
+                        </div>
+                        <div class="progress-bar bg-danger" role="progressbar" 
+                             style="width: {{ percent_error }}%">
+                            Ошибки {{ percent_error }}%
+                        </div>
+                    {% else %}
+                        <div class="progress-bar bg-secondary" role="progressbar" style="width: 100%">
+                            Нет данных
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Информация о кампании</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-4">Статус:</dt>
+                    <dd class="col-sm-8">
+                        {% if campaign.active %}
+                        <span class="badge bg-success">Активна</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Неактивна</span>
+                        {% endif %}
+                    </dd>
+                    
+                    <dt class="col-sm-4">Контекст:</dt>
+                    <dd class="col-sm-8">{{ campaign.context }}</dd>
+                    
+                    <dt class="col-sm-4">Extension:</dt>
+                    <dd class="col-sm-8">{{ campaign.extension }}</dd>
+                    
+                    <dt class="col-sm-4">CallerID:</dt>
+                    <dd class="col-sm-8">{{ campaign.caller_id }}</dd>
+                    
+                    <dt class="col-sm-4">Префикс канала:</dt>
+                    <dd class="col-sm-8">{{ campaign.channel_prefix }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Параметры дозвона</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-5">Скорость дозвона:</dt>
+                    <dd class="col-sm-7">{{ campaign.call_rate }} звонков/мин</dd>
+                    
+                    <dt class="col-sm-5">Время ожидания:</dt>
+                    <dd class="col-sm-7">{{ campaign.wait_time }} сек</dd>
+                    
+                    <dt class="col-sm-5">Интервал повтора:</dt>
+                    <dd class="col-sm-7">{{ campaign.retry_time }} сек</dd>
+                    
+                    <dt class="col-sm-5">Макс. попыток:</dt>
+                    <dd class="col-sm-7">{{ campaign.max_retries }}</dd>
+                    
+                    <dt class="col-sm-5">Временное окно:</dt>
+                    <dd class="col-sm-7">{{ campaign.time_window_start.strftime('%H:%M') }} - {{ campaign.time_window_end.strftime('%H:%M') }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a href="/" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> К списку кампаний
+    </a>
+    <a href="/campaigns/{{ campaign.id }}/numbers" class="btn btn-primary">
+        <i class="bi bi-telephone"></i> Управление номерами
+    </a>
+</div>
+{% endblock %}

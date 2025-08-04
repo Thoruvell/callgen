@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+
+{% block title %}Номера - {{ campaign.name }} - CallGen{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Кампании</a></li>
+                <li class="breadcrumb-item active">{{ campaign.name }}</li>
+            </ol>
+        </nav>
+        <h2><i class="bi bi-telephone"></i> Управление номерами</h2>
+    </div>
+</div>
+
+<!-- Сообщения -->
+{% if request.query_params.get('message') %}
+<div class="alert alert-info alert-dismissible fade show" role="alert">
+    <i class="bi bi-info-circle"></i> {{ request.query_params.get('message') }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Загрузка номеров</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/campaigns/{{ campaign.id }}/numbers/upload" enctype="multipart/form-data" id="uploadForm">
+                    <div class="mb-3">
+                        <label for="numbers_text" class="form-label">Введите номера</label>
+                        <textarea class="form-control" id="numbers_text" name="numbers_text" rows="6" 
+                                  placeholder="79001234567&#10;89009876543"></textarea>
+                        <small class="text-muted">Один номер на строку</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="numbers_file" class="form-label">Или загрузите CSV файл</label>
+                        <input type="file" class="form-control" id="numbers_file" name="numbers_file" accept=".csv">
+                        <small class="text-muted">Первая колонка должна содержать номера телефонов</small>
+                    </div>
+			<!--
+                    <div class="mb-3">
+                        <label for="numbers_file" class="form-label">Или загрузите файл</label>
+                        <input type="file" class="form-control" id="numbers_file" name="numbers_file" accept=".csv">
+                    </div>
+                    -->
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-upload"></i> Загрузить номера
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Статистика</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex justify-content-between mb-1">
+                        <span><i class="bi bi-circle-fill text-secondary"></i> Всего:</span>
+                        <strong>{{ stats.total }}</strong>
+                    </li>
+                    <li class="d-flex justify-content-between mb-1">
+                        <span><i class="bi bi-circle-fill text-primary"></i> Новых:</span>
+                        <strong>{{ stats.new }}</strong>
+                    </li>
+                    <li class="d-flex justify-content-between mb-1">
+                        <span><i class="bi bi-circle-fill text-info"></i> Отправлено:</span>
+                        <strong>{{ stats.sent }}</strong>
+                    </li>
+                    <li class="d-flex justify-content-between mb-1">
+                        <span><i class="bi bi-circle-fill text-success"></i> Обработано:</span>
+                        <strong>{{ stats.done }}</strong>
+                    </li>
+                    <li class="d-flex justify-content-between">
+                        <span><i class="bi bi-circle-fill text-danger"></i> Ошибок:</span>
+                        <strong>{{ stats.error }}</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Действия</h5>
+            </div>
+            <div class="card-body">
+                <!-- Экспорт -->
+                <div class="mb-3">
+                    <label class="small text-muted mb-1">Экспорт номеров:</label>
+                    <div class="btn-group w-100">
+                        <a href="/campaigns/{{ campaign.id }}/numbers/export?format=csv{% if status_filter %}&status_filter={{ status_filter }}{% endif %}{% if search %}&search={{ search }}{% endif %}" 
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-download"></i> CSV
+                        </a>
+                        <a href="/campaigns/{{ campaign.id }}/numbers/export?format=txt{% if status_filter %}&status_filter={{ status_filter }}{% endif %}{% if search %}&search={{ search }}{% endif %}" 
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-download"></i> TXT
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Массовое удаление -->
+                {% if not campaign.active %}
+                <div>
+                    <label class="small text-muted mb-1">Удаление номеров:</label>
+                    <button type="button" class="btn btn-sm btn-outline-danger w-100" 
+                            data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        <i class="bi bi-trash"></i> Удалить номера
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Список номеров</h5>
+                    <div class="btn-group btn-group-sm">
+                        <a href="/campaigns/{{ campaign.id }}/numbers" 
+                           class="btn {% if not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            Все
+                        </a>
+                        <a href="/campaigns/{{ campaign.id }}/numbers?status_filter=new{% if search %}&search={{ search }}{% endif %}" 
+                           class="btn {% if status_filter == 'new' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                            Новые
+                        </a>
+                        <a href="/campaigns/{{ campaign.id }}/numbers?status_filter=sent{% if search %}&search={{ search }}{% endif %}" 
+                           class="btn {% if status_filter == 'sent' %}btn-info{% else %}btn-outline-info{% endif %}">
+                            Отправлено
+                        </a>
+                        <a href="/campaigns/{{ campaign.id }}/numbers?status_filter=done{% if search %}&search={{ search }}{% endif %}" 
+                           class="btn {% if status_filter == 'done' %}btn-success{% else %}btn-outline-success{% endif %}">
+                            Готово
+                        </a>
+                        <a href="/campaigns/{{ campaign.id }}/numbers?status_filter=error{% if search %}&search={{ search }}{% endif %}" 
+                           class="btn {% if status_filter == 'error' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                            Ошибки
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <!-- Поиск -->
+                <!--
+                <form method="GET" action="/campaigns/{{ campaign.id }}/numbers" class="mb-3">
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="search" 
+                               placeholder="Поиск по номеру..." value="{{ search or '' }}">
+                        {% if status_filter %}
+                        <input type="hidden" name="status_filter" value="{{ status_filter }}">
+                        {% endif %}
+                        <input type="hidden" name="sort_by" value="{{ sort_by }}">
+                        <input type="hidden" name="sort_order" value="{{ sort_order }}">
+                        <button class="btn btn-outline-secondary" type="submit">
+                            <i class="bi bi-search"></i>
+                        </button>
+                        {% if search %}
+                        <a href="/campaigns/{{ campaign.id }}/numbers{% if status_filter %}?status_filter={{ status_filter }}{% endif %}" 
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-x"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+                //-->
+                {% if numbers %}
+                <!-- Информация о текущей странице -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <small class="text-muted">
+                        Показано {{ start_index }}-{{ end_index }} из {{ total_count }} записей
+                        {% if search %}| Поиск: "{{ search }}"{% endif %}
+                    </small>
+                    <div>
+                        <label class="small text-muted">
+                            На странице:
+                            <select class="form-select form-select-sm d-inline-block w-auto" onchange="changePerPage(this.value)">
+                                <option value="20" {% if per_page == 20 %}selected{% endif %}>20</option>
+                                <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+                                <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>
+                                    <a href="#" onclick="changeSort('id')" class="text-decoration-none text-dark">
+                                        ID
+                                        {% if sort_by == 'id' %}
+                                            <i class="bi bi-arrow-{% if sort_order == 'asc' %}up{% else %}down{% endif %}"></i>
+                                        {% endif %}
+                                    </a>
+                                </th>
+                                <th>
+                                    <a href="#" onclick="changeSort('phone')" class="text-decoration-none text-dark">
+                                        Номер телефона
+                                        {% if sort_by == 'phone' %}
+                                            <i class="bi bi-arrow-{% if sort_order == 'asc' %}up{% else %}down{% endif %}"></i>
+                                        {% endif %}
+                                    </a>
+                                </th>
+                                <th>
+                                    <a href="#" onclick="changeSort('status')" class="text-decoration-none text-dark">
+                                        Статус
+                                        {% if sort_by == 'status' %}
+                                            <i class="bi bi-arrow-{% if sort_order == 'asc' %}up{% else %}down{% endif %}"></i>
+                                        {% endif %}
+                                    </a>
+                                </th>
+                                <th>
+                                    <a href="#" onclick="changeSort('created')" class="text-decoration-none text-dark">
+                                        Загружен
+                                        {% if sort_by == 'created' %}
+                                            <i class="bi bi-arrow-{% if sort_order == 'asc' %}up{% else %}down{% endif %}"></i>
+                                        {% endif %}
+                                    </a>
+                                </th>
+                                <th>
+                                    <a href="#" onclick="changeSort('sent')" class="text-decoration-none text-dark">
+                                        Отправлен
+                                        {% if sort_by == 'sent' %}
+                                            <i class="bi bi-arrow-{% if sort_order == 'asc' %}up{% else %}down{% endif %}"></i>
+                                        {% endif %}
+                                    </a>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for number in numbers %}
+                            <tr>
+                                <td>{{ number.id }}</td>
+                                <td class="font-monospace">{{ number.phone_number }}</td>
+                                <td>
+                                    <span class="badge badge-status-{{ number.status.value }}">
+                                        {{ number.status.value }}
+                                    </span>
+                                </td>
+                                <td>{{ number.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                <td>
+                                    {% if number.sent_at %}
+                                    {{ number.sent_at.strftime('%d.%m.%Y %H:%M') }}
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Пагинация -->
+                {% if total_pages > 1 %}
+                <nav>
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                            <a class="page-link" href="#" onclick="changePage({{ page-1 }})">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                        
+                        {% for p in page_range %}
+                            {% if p == '...' %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                            {% else %}
+                            <li class="page-item {% if p == page %}active{% endif %}">
+                                <a class="page-link" href="#" onclick="changePage({{ p }})">{{ p }}</a>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                            <a class="page-link" href="#" onclick="changePage({{ page+1 }})">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+                {% endif %}
+                
+                {% else %}
+                <div class="alert alert-info mb-0">
+                    <i class="bi bi-info-circle"></i> 
+                    {% if search %}
+                        Ничего не найдено по запросу "{{ search }}"
+                    {% elif status_filter %}
+                        Нет номеров со статусом "{{ status_filter }}"
+                    {% else %}
+                        Нет загруженных номеров
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно удаления -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Удаление номеров</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="/campaigns/{{ campaign.id }}/numbers/delete">
+                <div class="modal-body">
+                    <p>Выберите какие номера удалить:</p>
+                    <select name="status" class="form-select" required>
+                        <option value="">-- Выберите --</option>
+                        <option value="new">Новые ({{ stats.new }})</option>
+                        <option value="sent">Отправленные ({{ stats.sent }})</option>
+                        <option value="error">С ошибками ({{ stats.error }})</option>
+                        <option value="all">Все номера ({{ stats.total }})</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Функции навигации
+function changePage(page) {
+    const url = new URL(window.location);
+    url.searchParams.set('page', page);
+    window.location.href = url.toString();
+}
+
+function changePerPage(value) {
+    const url = new URL(window.location);
+    url.searchParams.set('per_page', value);
+    url.searchParams.set('page', '1');
+    window.location.href = url.toString();
+}
+
+function changeSort(column) {
+    const url = new URL(window.location);
+    const currentSort = '{{ sort_by }}';
+    const currentOrder = '{{ sort_order }}';
+    
+    url.searchParams.set('sort_by', column);
+    
+    // Меняем направление сортировки если кликнули на тот же столбец
+    if (column === currentSort) {
+        url.searchParams.set('sort_order', currentOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+        url.searchParams.set('sort_order', 'asc');
+    }
+    
+    window.location.href = url.toString();
+}
+
+// Автообновление для активных кампаний
+{% if campaign.active and stats.sent > 0 %}
+setTimeout(function() {
+    location.reload();
+}, 30000);
+{% endif %}
+</script>
+{% endblock %}

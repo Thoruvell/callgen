@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Кампании - CallGen{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="bi bi-megaphone"></i> Кампании дозвона</h2>
+    </div>
+    <div class="col-auto">
+        <a href="/campaigns/create" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> Создать кампанию
+        </a>
+    </div>
+</div>
+
+{% if campaigns %}
+<div class="row">
+    {% for campaign in campaigns %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">{{ campaign.name }}</h5>
+                    {% if campaign.active %}
+                    <span class="badge bg-success">Активна</span>
+                    {% else %}
+                    <span class="badge bg-secondary">Неактивна</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <small class="text-muted">Параметры звонка:</small>
+                    <ul class="list-unstyled mt-1">
+                        <li><strong>Контекст:</strong> {{ campaign.context }}</li>
+                        <li><strong>Extension:</strong> {{ campaign.extension }}</li>
+                        <li><strong>CallerID:</strong> {{ campaign.caller_id }}</li>
+                        <li><strong>Скорость:</strong> {{ campaign.call_rate }} зв/мин</li>
+                        <li><strong>Время:</strong> {{ campaign.time_window_start.strftime('%H:%M') }} - {{ campaign.time_window_end.strftime('%H:%M') }}</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-3">
+                    <small class="text-muted">Номера:</small>
+                    <div class="progress mt-1" style="height: 20px;">
+                        {% if campaign.total_numbers > 0 %}
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {{ (campaign.sent_numbers / campaign.total_numbers * 100)|int }}%">
+                            {{ campaign.sent_numbers }} / {{ campaign.total_numbers }}
+                        </div>
+                        {% else %}
+                        <div class="progress-bar bg-secondary" role="progressbar" style="width: 100%">
+                            Нет номеров
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <div class="btn-group btn-group-sm w-100" role="group">
+                    <a href="/campaigns/{{ campaign.id }}/numbers" class="btn btn-outline-primary" title="Номера">
+                        <i class="bi bi-telephone"></i>
+                    </a>
+                    <a href="/campaigns/{{ campaign.id }}/stats" class="btn btn-outline-info" title="Статистика">
+                        <i class="bi bi-graph-up"></i>
+                    </a>
+                    <a href="/campaigns/{{ campaign.id }}/edit" class="btn btn-outline-warning" title="Редактировать">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <form method="POST" action="/campaigns/{{ campaign.id }}/toggle" class="d-inline">
+                        <button type="submit" class="btn btn-outline-{{ 'danger' if campaign.active else 'success' }}" 
+                                title="{{ 'Остановить' if campaign.active else 'Запустить' }}">
+                            <i class="bi bi-{{ 'pause' if campaign.active else 'play' }}"></i>
+                        </button>
+                    </form>
+                    <button type="button" class="btn btn-outline-danger" 
+                            onclick="confirmDelete({{ campaign.id }}, '{{ campaign.name }}')" title="Удалить">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> Нет созданных кампаний. 
+    <a href="/campaigns/create">Создайте первую кампанию</a>.
+</div>
+{% endif %}
+
+<!-- Модальное окно подтверждения удаления -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Подтверждение удаления</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                Вы действительно хотите удалить кампанию "<span id="campaignName"></span>"?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function confirmDelete(campaignId, campaignName) {
+    document.getElementById('campaignName').textContent = campaignName;
+    document.getElementById('deleteForm').action = `/campaigns/${campaignId}/delete`;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+{% endblock %}
