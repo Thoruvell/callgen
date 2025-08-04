@@ -6,20 +6,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.pool import NullPool
 import logging
-
+import constants
 from models import Base
 
 logger = logging.getLogger(__name__)
 
-# Конфигурация БД из переменных окружения или значения по умолчанию
-DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_PORT = os.getenv("DB_PORT", "3306")
-DB_USER = os.getenv("DB_USER", "callgen")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "callgen123")
-DB_NAME = os.getenv("DB_NAME", "callgen")
-
 # Строка подключения
-DATABASE_URL = f"mysql+mysqlconnector://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+DATABASE_URL = f"""mysql+mysqlconnector://{constants.DB_USER}:{constants.DB_PASSWORD}
+    @{constants.DB_HOST}:{constants.DB_PORT}/{constants.DB_NAME}"""
 
 # Создание движка
 engine = create_engine(
