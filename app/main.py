@@ -2,7 +2,6 @@
 """
 CallGen - Веб-сервис для управления кампаниями дозвона
 """
-import os
 import logging
 from fastapi import FastAPI, Depends, HTTPException, Request, Form, UploadFile, File
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -14,8 +13,9 @@ from math import ceil
 import csv as csv_module
 import csv
 import io
+import re
 import urllib.parse
-from typing import Optional, List
+from typing import Optional
 from fastapi.responses import StreamingResponse
 
 from db import get_db, init_db
