@@ -1,7 +1,6 @@
 """
 Модуль аутентификации с улучшенной обработкой истекших токенов
 """
-import os
 import jwt
 from datetime import datetime, timedelta
 from fastapi import HTTPException, Cookie, Request

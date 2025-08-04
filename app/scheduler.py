@@ -4,8 +4,7 @@
 import threading
 import time
 import logging
-from datetime import datetime, timedelta
-from sqlalchemy.orm import Session
+from datetime import datetime
 
 from db import SessionLocal
 from models import Campaign, Number, NumberStatus
